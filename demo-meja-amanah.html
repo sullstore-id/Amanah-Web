@@ -1,0 +1,204 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Demo · Meja Amanah</title><style>body{margin:0;min-height:100vh;background:#f6efdf;color:#651923;font:16px/1.5 system-ui}main{max-width:36rem;margin:auto;padding:12vh 24px}h1{font:3rem Georgia;margin:0}p{max-width:28rem}</style><main><h1>Meja Amanah</h1><p>Demo dengan dua paket dan jadwal fiktif. Coba tanya “Di bawah 35 juta ada apa?” lalu “Hotelnya apa?”</p></main><script type="module">const bulan = "januari februari maret april mei juni juli agustus september oktober november desember".split(" ");
+const uang = n => "Rp" + Number(n).toLocaleString("id-ID");
+const kata = s => String(s ?? "").toLowerCase().replace(/umrah/g, "umroh").replace(/standard/g, "standar").replace(/murmer/g, "murah").replace(/[^a-z0-9.,]+/g, " ").trim();
+const adaHarga = p => typeof p.price === "number" && Number.isFinite(p.price) && p.price >= 0;
+function tanggal(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return "";
+  const d = new Date(s + "T00:00:00Z");
+  if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0,10) !== s) return "";
+  return d.toLocaleDateString("id-ID", {day:"numeric", month:"long", year:"numeric", timeZone:"UTC"});
+}
+function anggaran(q) {
+  const m = q.match(/(?:rp\s*)?(\d+(?:[.,]\d+)*)\s*(juta|jt|ribu|rb)\b/) ||
+    q.match(/(?:rp\s*)?(\d{1,3}(?:[.,]\d{3}){2,}|\d{6,})\b/);
+  if (!m) return null;
+  return m[2] ? Number(m[1].replace(",", ".")) * (/^(juta|jt)$/.test(m[2]) ? 1e6 : 1e3)
+              : Number(m[1].replace(/[.,]/g, ""));
+}
+const price = p => adaHarga(p) ? uang(p.price) : "harga belum tercantum";
+const summary = p => [p.name, price(p), p.duration, tanggal(p.departureDate)].filter(Boolean).join(" · ");
+const contact = {text:"Untuk hal itu, petugas cabang yang bisa memastikan. Mau lanjut lewat WhatsApp?", agent:true};
+
+function jawab(question, data, state) {
+  const q = kata(question).replace(/dibawah/g,"di bawah").replace(/diatas/g,"di atas");
+  const settings = data.settings || {};
+  if (/\b(alamat|kantor|lokasi cabang)\b/.test(q))
+    return {text:settings.alamat || "Alamat cabang belum tercantum.", agent:true};
+  if (/\b(dp|cicilan|bayar|pembayaran|transfer|refund|batal|visa|paspor|vaksin|kuota|kursi|seat|slot|tersedia untuk|sisa tempat|booking|pesan sekarang|daftar sekarang|petugas|admin|whatsapp|manusia)\b/.test(q)) return contact;
+  if (/^(hai|halo|assalamualaikum|permisi|hi)[ .!]*$/.test(q))
+    return {text:"Selamat datang. Ada bulan keberangkatan atau anggaran yang ingin dicocokkan?"};
+  if (/^(makasih|terima kasih|oke|sip)[ .!]*$/.test(q)) return {text:"Sama-sama. Kalau ada paket lain yang ingin dilihat, sebutkan namanya saja."};
+  if (/\b(total|sekeluarga|berdua|bertiga)\b|\d+\s*(orang|jamaah|jemaah)/.test(q))
+    return {text:"Katalog menampilkan harga mulai dari. Untuk total rombongan dan pilihan kamar, petugas perlu mengecek rinciannya.",agent:true};
+  if (data.status?.packages !== "live")
+    return {text:data.status?.packages === "loading" ? "Saya sedang mengambil katalog cabang. Coba tanyakan lagi sebentar." : "Katalog cabang belum tersambung. Harga dan jadwal terkini bisa ditanyakan ke petugas.", agent:true};
+  const all = data.packages.filter(p => p.name);
+  if (!all.length) return {text:"Belum ada paket yang diterbitkan cabang.", agent:true};
+  const words = q.split(/[^a-z0-9]+/);
+  const matches = all.filter(p => {
+    const name = kata(p.name);
+    const key = name.split(" ").filter(w => !["paket","umroh","haji","program","plus","dan"].includes(w));
+    return (" "+q+" ").includes(" "+name+" ") || (key.length && key.every(w=>words.includes(w)));
+  });
+  const previous = state.ids.map(id => all.find(p => p.id === id)).filter(Boolean);
+  const compare = /banding|beda|selisih|komparasi|\bvs\b/.test(q);
+  const ordinal = q.match(/(?:yang|paket|nomor|no)\s+(pertama|kedua|ketiga|[1-3])\b/);
+  const ordinalIndex = ordinal && ({"pertama":0,"kedua":1,"ketiga":2}[ordinal[1]] ?? Number(ordinal[1])-1);
+  if (ordinal && !previous[ordinalIndex]) return {text:"Pilihan itu belum ada di daftar terakhir. Sebutkan nama paketnya, ya."};
+  const selected = ordinal ? [previous[ordinalIndex]] : matches;
+  const fasilitas = /hotel|fasilitas|fasilitasnya|penginapan|termasuk|maskapai|pesawat/.test(q);
+  const jadwal = /tanggal|berangkat|jadwal|kapan/.test(q);
+  const murah = /murah|hemat|termurah|ekonomis/.test(q);
+  const range=q.match(/(\d+(?:[.,]\d+)?)\s*(?:jt|juta)?\s*(?:sampai|hingga|s\/d|sd|-)\s*(\d+(?:[.,]\d+)?)\s*(?:jt|juta)\b/) || String(question).toLowerCase().match(/(\d+(?:[.,]\d+)?)\s*(?:jt|juta)?\s*[–-]\s*(\d+(?:[.,]\d+)?)\s*(?:jt|juta)\b/);
+  const budget = range ? Number(range[2].replace(",", "."))*1e6 : anggaran(q);
+  const month = bulan.findIndex(m => words.includes(m));
+  const day = month >= 0 ? q.match(new RegExp("(?:^|\\s)([0-3]?\\d)\\s+"+bulan[month]+"\\b"))?.[1] : null;
+  const year = q.match(/\b20\d{2}\b/)?.[0];
+  const duration = q.match(/\b(\d{1,2})\s*hari\b/);
+  const jenis = words.find(w=>w==="umroh" || w==="haji");
+  const follow = /tadi|tersebut|yang itu|hotelnya|fasilitasnya|harganya|durasinya|kapan|berapa hari|jadwalnya/.test(q);
+  if (!(selected.length || compare || fasilitas || jadwal || murah || budget !== null || month >= 0 || year || duration || jenis || follow ||
+        /\b(paket|harga|pilihan|biaya|durasi|katalog)\b/.test(q))) return contact;
+
+  let rows = selected.length ? selected : (previous.length && (follow || compare) && budget === null && month < 0 && !jenis ? previous : all);
+  if (jenis) rows = rows.filter(p => kata([p.name,p.categoryId,data.categories?.find(c=>c.id===p.categoryId)?.name].join(" ")).includes(jenis));
+  if (duration) rows = rows.filter(p=>new RegExp("\\b"+Number(duration[1])+"\\s*hari\\b","i").test(p.duration));
+  if (month >= 0 || year) rows = rows.filter(p => tanggal(p.departureDate) &&
+    (month < 0 || Number(p.departureDate.slice(5,7)) === month+1) && (!year || p.departureDate.startsWith(year+"-")) && (!day || Number(p.departureDate.slice(8)) === Number(day)));
+  if (budget !== null) rows = rows.filter(p => {
+    if (!adaHarga(p)) return false;
+    if (range) return p.price >= Number(range[1].replace(",", "."))*1e6 && p.price <= budget;
+    if (/di atas|lebih dari/.test(q)) return p.price > budget;
+    if (/di bawah|kurang dari/.test(q)) return p.price < budget;
+    return p.price <= budget;
+  });
+  if (!rows.length) return {text:"Belum ada paket di katalog yang cocok dengan kriteria itu. Mau coba anggaran atau bulan lain?",agent:true};
+  if (murah || budget !== null || (!selected.length && !follow && !compare)) rows = [...rows].sort((a,b)=>(adaHarga(a)?a.price:Infinity)-(adaHarga(b)?b.price:Infinity));
+  if (murah && budget === null && !compare) rows=rows.filter(adaHarga).slice(0,1);
+  if (!rows.length) return {text:"Harga paketnya belum tercantum di katalog.",agent:true};
+  if (compare && rows.length < 2) return {text:"Mau dibandingkan dengan paket yang mana? Ketik kedua namanya, misalnya “Bandingkan Standar dan Medium”.",
+    choices:all.filter(p=>p.id!==rows[0].id).slice(0,3).map(p=>({label:p.name,q:"Bandingkan "+rows[0].name+" dan "+p.name}))};
+  const show = rows.slice(0,compare?2:3);
+  state.ids = show.map(p=>p.id);
+  let text;
+  if (compare) {
+    const [a,b]=show;
+    const detail=p=>summary(p)+(p.facilities?.length?"\n"+p.facilities.join(" · "):"");
+    text = detail(a)+"\n\n"+detail(b);
+    if (adaHarga(a) && adaHarga(b)) text+="\n\n"+(a.price===b.price?"Harga keduanya sama.":"Selisih harga mulai dari kedua paket: "+uang(Math.abs(a.price-b.price))+".");
+  } else if (fasilitas) {
+    const filter = /hotel|penginapan/.test(q) ? /hotel|penginapan|akomodasi/i : /maskapai|pesawat/.test(q) ? /maskapai|pesawat|penerbangan/i : null;
+    text=show.map(p=>{
+      const items=(p.facilities||[]).filter(s=>!filter || filter.test(s));
+      return p.name+"\n"+(items.length?items.join("\n"):"Rincian ini belum dicantumkan cabang.");
+    }).join("\n\n");
+  } else if (jadwal && month<0 && !year) {
+    text=show.map(p=>p.name+" — "+(tanggal(p.departureDate)||"tanggal belum diumumkan")).join("\n");
+  } else if (show.length === 1) {
+    text=summary(show[0])+(show[0].description?"\n\n"+show[0].description:"");
+  } else {
+    text="Ini "+show.length+" pilihan"+(rows.length>show.length?" dari "+rows.length+" paket yang cocok":"")+" di katalog cabang:\n\n"+show.map((p,i)=>(i+1)+". "+summary(p)).join("\n");
+  }
+  return {text,choices:show.length>1?show.map(p=>({label:p.name,q:p.name})):
+    [{label:"Cek jadwal",q:"Kapan berangkat "+show[0].name+"?"},{label:"Cek fasilitas",q:"Apa fasilitas "+show[0].name+"?"}]};
+}
+
+let update;
+function pasangMeja(data) {
+  if (update) { update(data); return; }
+  const host=document.createElement("div");
+  host.id="meja-amanah";
+  document.body.append(host);
+  const root=host.attachShadow({mode:"open"});
+  root.innerHTML = TEMPLATE;
+  const get=s=>root.querySelector(s);
+  const launch=get(".launch"), panel=get("dialog"), log=get(".letters"), input=get("input"), agent=get(".agent");
+  const state={ids:[]};
+  let catalog=data, lastQuestion="";
+  function handoff() {
+    const number=String(catalog.settings?.whatsapp||"").replace(/[\s()+-]/g,"").replace(/^0/,"62");
+    const ok=catalog.status?.settings==="live" && /^[1-9]\d{7,14}$/.test(number);
+    agent.hidden=!ok;
+    if (ok) {
+      const context=state.ids.map(id=>catalog.packages.find(p=>p.id===id)?.name).filter(Boolean).join(", ");
+      agent.href="https://wa.me/"+number+"?text="+encodeURIComponent(["Assalamu’alaikum, saya ingin bertanya kepada cabang Amanah.",context&&"Paket: "+context,lastQuestion].filter(Boolean).join("\n"));
+    } else agent.removeAttribute("href");
+    return ok;
+  }
+  update=next=>{ catalog=next; handoff(); };
+  handoff();
+  function bubble(text,mine=false) {
+    const message=document.createElement("p");
+    message.className=mine?"mine":"reply";
+    message.textContent=text;
+    log.append(message);
+    log.scrollTop=log.scrollHeight;
+  }
+  function choices(items) {
+    const box=get(".choices");
+    box.replaceChildren(...items.map(({label,q})=>{
+      const b=document.createElement("button");
+      b.type="button"; b.textContent=label; b.onclick=()=>send(q); return b;
+    }));
+  }
+  function send(value) {
+    const question=value.trim().slice(0,400);
+    if (!question) return;
+    input.value=""; bubble(question,true);
+    lastQuestion=question;
+    const answer=jawab(question,catalog,state);
+    const ok=handoff();
+    let text=answer.text;
+    if(answer.agent && !ok) text=text.replace(" Mau lanjut lewat WhatsApp?", "")+" Kontak WhatsApp cabang belum tersedia di sini.";
+    bubble(text);
+    choices(answer.choices || [{label:"Lihat paket",q:"Apa saja paket umroh?"}]);
+    log.scrollTop=log.scrollHeight;
+  }
+  launch.onclick=()=>{ panel.showModal(); launch.setAttribute("aria-expanded","true"); log.scrollTop=log.scrollHeight; };
+  get(".close").onclick=()=>panel.close();
+  panel.onclose=()=>{launch.setAttribute("aria-expanded","false");launch.focus();};
+  panel.onclick=e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();}};
+  get("form").onsubmit=e=>{ e.preventDefault(); send(input.value); };
+  bubble("Assalamu’alaikum. Mau berangkat bulan apa, atau sudah ada kisaran biaya? Saya bantu carikan dari katalog Amanah.");
+  choices([{label:"Cari yang hemat",q:"Paket umroh paling hemat apa?"},{label:"Bandingkan paket",q:"Bandingkan dua paket umroh"},{label:"Jadwal umroh",q:"Kapan jadwal umroh?"}]);
+}
+
+const TEMPLATE = `
+<style>
+:host{font:15px/1.5 "DM Sans",system-ui,sans-serif;color:#332920;--wine:#781b29;--paper:#fdf8ed;--ink:#392a24}
+*,*::before,*::after{box-sizing:border-box}
+button,input{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #b1772c;outline-offset:2px}
+.launch{position:fixed;z-index:900;bottom:max(18px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));display:flex;align-items:center;gap:10px;border:1px solid #a45e58;border-radius:24px 7px 24px 24px;background:var(--wine);color:#fff9e8;box-shadow:0 5px 18px #38111639;padding:10px 17px;font-weight:700;min-height:46px}
+.bell{width:23px;height:18px;display:inline-block;position:relative;border-bottom:2px solid currentColor}
+.bell::before{content:"";position:absolute;bottom:3px;left:2px;width:19px;height:11px;border:2px solid currentColor;border-radius:15px 15px 2px 2px}
+.bell::after{content:"";position:absolute;left:10px;top:0;width:4px;height:4px;border-radius:50%;background:currentColor}
+dialog{color:var(--ink);margin:0;position:fixed;inset:auto max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) auto;width:min(394px,calc(100vw - 24px));height:min(590px,calc(100dvh - 32px));max-height:95vh;padding:0;border:1px solid #baa68a;border-radius:17px 17px 9px 9px;background:var(--paper);box-shadow:0 18px 80px #28121155}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#24151039}
+header{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--wine);color:#fff7e6;padding:18px 20px 20px;border-bottom:3px double #be9a61}
+h2{font:normal 29px/1.1 Georgia,serif;margin:0 0 4px}header small{color:#f2ddcf;font-size:12px}
+.close{align-self:flex-start;border:1px solid #c58b88;border-radius:50%;color:white;background:transparent;width:38px;height:38px;font-size:22px;line-height:1}
+.letters{flex:1;min-height:50px;overflow-y:auto;overscroll-behavior:contain;padding:17px 16px 8px;background:repeating-linear-gradient(0deg,transparent 0 29px,#b89d711a 29px 30px)}
+.letters p{font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;width:fit-content;max-width:91%;margin:0 0 12px;padding:10px 13px}
+.reply{background:#fffdf7;border:1px solid #dccdb6;border-left:3px solid #a37948;border-radius:2px 12px 12px 2px}
+.mine{margin-left:auto!important;background:#eedfce;border-radius:13px 3px 13px 13px}
+.choices{display:flex;gap:6px;flex-wrap:wrap;padding:7px 12px}
+.choices button{background:#fffaf0;color:#66202a;border:1px solid #ccb99c;border-radius:5px;padding:5px 9px;font-size:12px;min-height:34px}
+footer{border-top:1px dashed #b4a287;padding:10px 12px;display:grid;gap:6px}
+form{display:flex;gap:6px}input{min-width:0;flex:1;padding:8px 10px;background:white;border:1px solid #cdbfa9;border-radius:6px;font-size:16px;color:var(--ink)}
+.send{background:var(--wine);border:0;color:white;border-radius:6px;padding:8px 12px}
+.agent{color:#6d2530;text-decoration:underline;font-size:12px;justify-self:start;padding:4px} [hidden]{display:none!important}
+@media(max-width:440px){dialog{right:8px;bottom:max(8px,env(safe-area-inset-bottom));width:calc(100vw - 16px);height:min(580px,calc(100dvh - 18px))}.launch{padding:9px 13px}}
+</style>
+<button type="button" class="launch" aria-haspopup="dialog" aria-controls="meja-panel" aria-expanded="false"><i class="bell" aria-hidden="true"></i>Tanya Amanah</button>
+<dialog id="meja-panel" aria-labelledby="meja-title">
+<header><div><h2 id="meja-title">Meja Amanah</h2><small>Asisten otomatis · Cabang Subulussalam</small></div><button class="close" type="button" aria-label="Tutup percakapan" autofocus>×</button></header>
+<div class="letters" role="log" aria-live="polite" aria-label="Percakapan"></div>
+<div class="choices" aria-label="Pertanyaan lanjutan"></div>
+<footer><form><input aria-label="Pertanyaan Anda" maxlength="400" autocomplete="off" placeholder="Tulis pertanyaan Anda…" required><button type="submit" class="send">Kirim</button></form>
+<a class="agent" target="_blank" rel="noopener noreferrer" hidden>Lanjut ke petugas WhatsApp ↗</a></footer></dialog>`;
+
+pasangMeja({status:{packages:"live",settings:"demo"},categories:[{id:"umroh",name:"Umroh"}],settings:{},packages:[
+{id:"a",categoryId:"umroh",name:"Umroh Standar",price:34500000,duration:"12 hari",departureDate:"2027-09-11",facilities:["Hotel Makkah: Hotel A (contoh)"]},
+{id:"b",categoryId:"umroh",name:"Umroh Medium",price:37500000,duration:"12 hari",departureDate:"2027-10-08",facilities:["Hotel Makkah: Hotel B (contoh)"]}]});
+document.querySelector("#meja-amanah").shadowRoot.querySelector(".launch").click();
+</script></html>

@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#7A1418" />
+    <title>Administrasi Cabang | Amanah Travel Indonesia</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="admin.css" />
+  <style>.ac-editor{margin-block:18px}.ac-editor fieldset{border:0;margin:0;padding:0;min-width:0}.ac-editor label{display:grid;gap:6px;margin:12px 0}.ac-editor input,.ac-editor textarea{width:100%;max-width:100%;box-sizing:border-box}.ac-editor .ac-row{border-left:3px solid #bd9772;padding:4px 14px 12px;margin:16px 0;background:#fff9f5}.ac-editor button{margin:6px 8px 6px 0}.ac-editor img{display:block;border-radius:10px;max-width:100%;width:320px;height:auto}.ac-editor [hidden]{display:none}</style>
+</head>
+  <body data-page="admin">
+    <div id="notice" class="firebase-banner" role="status" hidden></div>
+    <main id="login">
+      <form class="login-card" id="loginform">
+        <div class="brand-host"></div>
+        <div class="eyebrow"><i></i>ADMINISTRASI CABANG</div>
+        <h1>Masuk ke dashboard</h1>
+        <p>Kelola paket, kategori, dan kontak cabang Subulussalam.</p>
+        <label>
+  Email admin
+  <input id="admin-email" type="email" autocomplete="username" required />
+</label>
+        <label
+          >Password admin<input id="password" type="password" autocomplete="current-password" required
+        /></label>
+        <p id="login-error" role="alert"></p>
+        <button class="btn primary full">Masuk</button>
+      </form>
+    </main>
+    <div id="desk" hidden>
+      <button class="scrim" aria-label="Tutup navigasi" hidden></button>
+      <aside id="sidebar">
+        <div class="brand-host"></div>
+        <div class="sidenav" aria-label="Navigasi admin">
+          <button data-view="Dashboard">Dashboard</button><button data-view="Paket">Paket</button
+          ><button data-view="Kategori">Kategori</button
+          ><button data-view="Pengaturan">Pengaturan</button>
+        </div>
+        <button class="exit" data-logout>Logout</button>
+      </aside>
+      <main class="workspace">
+        <div class="adminbar">
+          <button
+            id="drawer"
+            class="icon-button"
+            aria-label="Buka navigasi admin"
+            aria-controls="sidebar"
+            aria-expanded="false"
+          >
+            ☰
+          </button>
+          <div>
+            <h1 id="view-title">Dashboard</h1>
+            <p id="sync-hint" aria-live="polite"></p>
+          </div>
+          <div class="bar-actions">
+            <span id="status" role="status"></span
+            ><button class="btn primary" data-new="package">+ Tambah Paket</button
+            ><button class="quiet" data-logout>Logout</button>
+          </div>
+        </div>
+        <section data-panel="Dashboard">
+          <div class="numbers" id="metrics"></div>
+          <div class="panel">
+            <div class="panel-heading">
+              <h2>Paket unggulan</h2>
+              <button class="textlink" data-view="Paket">Kelola paket</button>
+            </div>
+            <div id="overview"></div>
+          </div>
+        </section>
+        <section data-panel="Paket" hidden>
+          <div class="panel">
+            <div class="panel-heading">
+              <h2>Daftar paket</h2>
+              <button class="secondary" data-new="package">+ Tambah Paket Baru</button>
+            </div>
+            <div class="filters">
+              <label>Cari nama paket<input type="search" id="search" placeholder="Cari paket…" /></label
+              ><label>Kategori<select id="filter"></select></label>
+            </div>
+            <div class="scroll-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nama</th>
+                    <th>Kategori</th>
+                    <th>Harga</th>
+                    <th>Durasi</th>
+                    <th>Featured</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="packrows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <section data-panel="Kategori" hidden>
+          <div class="panel">
+            <div class="panel-heading">
+              <h2>Kategori perjalanan</h2>
+              <button class="secondary" data-new="category">+ Tambah Kategori</button>
+            </div>
+            <div class="scroll-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nama kategori</th>
+                    <th>Jumlah paket</th>
+                    <th>Urutan</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="catrows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <section data-panel="Pengaturan" hidden>
+          <div class="panel">
+            <h2>Kontak cabang</h2>
+            <form id="settingsform">
+              <div class="formgrid">
+                <label
+                  >Nomor WhatsApp<input
+                    name="whatsapp"
+                    inputmode="tel"
+                    placeholder="6281234567890"
+                    required /></label
+                ><label>Nama cabang<input name="namaCabang" required maxlength="120" /></label
+                ><label class="wide"
+                  >Alamat<textarea name="alamat" rows="2" required maxlength="600"></textarea></label
+                ><label>Email<input type="email" name="email" /></label
+                ><label>Telepon<input type="tel" name="telepon" /></label>
+              </div>
+              <p id="settings-conflict" role="status" hidden>
+                Kontak diubah oleh admin lain. Muat nilai terbaru sebelum menyimpan.
+                <button type="button" class="textlink" id="reload-settings">Muat nilai terbaru</button>
+              </p>
+              <button class="btn primary" type="submit">Simpan pengaturan</button>
+            </form>
+          </div>
+          <div class="panel">
+            <h2>Data katalog</h2>
+            <p>
+              Seed menambahkan contoh yang belum ada. Reset menghapus seluruh paket dan kategori. Kontak
+              cabang tetap tersimpan.
+            </p>
+            <div class="actions">
+              <button class="secondary" id="seed">Seed Data Default ke Firestore</button
+              ><button class="danger" id="reset">Reset Semua Data</button
+              ><button class="secondary" id="resume" hidden>Lanjutkan pemeliharaan</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <dialog id="editor" class="modal" aria-labelledby="editor-title">
+      <button class="icon-button modal-x" id="close-editor" aria-label="Tutup dialog">×</button>
+      <h2 id="editor-title"></h2>
+      <form id="editform">
+        <div id="fields"></div>
+        <p id="form-error" role="alert"></p>
+        <div class="actions">
+          <button type="button" class="secondary" id="cancel">Batal</button
+          ><button type="submit" class="btn primary" id="submit-edit">Simpan</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="toasts" aria-live="polite" aria-atomic="false"></div>
+    <noscript>Aktifkan JavaScript untuk menggunakan dashboard.</noscript>
+    <script type="module" src="admin.js"></script>
+    <script type="module" src="./galeri-cloud.js"></script>
+  <script type="module" id="amanah-konten-v1">
+const DEFAULTS={"kantor":{"url":""},"biaya":{"title":"Apa saja yang masuk harga paket?","intro":"Setiap keberangkatan punya rincian sendiri. Gunakan panduan ini saat membaca fasilitas paket pilihan Anda.","rows":[{"id":"awal-0","title":"Penerbangan","text":"Periksa kota keberangkatan, maskapai, bagasi, dan apakah tiket menuju bandara awal termasuk."},{"id":"awal-1","title":"Visa umroh","text":"Pastikan biaya visa dan pengurusannya tercantum dalam penawaran paket."},{"id":"awal-2","title":"Hotel & kamar","text":"Cek hotel di Makkah dan Madinah serta jumlah jamaah per kamar untuk harga yang ditampilkan."},{"id":"awal-3","title":"Makan selama perjalanan","text":"Lihat apakah paket menyediakan makan. Jika tertulis “tanpa makan”, siapkan anggaran makan sendiri."},{"id":"awal-4","title":"Transportasi di Saudi","text":"Cek perjalanan antarkota, antar-jemput bandara, dan layanan shuttle yang tercantum di paket."},{"id":"awal-5","title":"Manasik & pendamping","text":"Tanyakan jadwal manasik, siapa yang mendampingi jamaah, dan layanan yang termasuk selama ibadah."}]},"faq":{"title":"Sebelum Anda mendaftar","intro":"","rows":[{"id":"awal-0","title":"Di mana saya bisa melihat harga dan tanggal berangkat?","text":"Buka Paket & Harga, pilih kategori, lalu lihat tanggal dan harga pada kartu paket. Ketuk Detail untuk membaca fasilitasnya."},{"id":"awal-1","title":"Apa saja yang perlu saya bayar di luar harga paket?","text":"Cocokkan daftar fasilitas dengan kebutuhan Anda, terutama makan, bagasi, dan perjalanan ke bandara awal. Minta cabang merinci biaya tambahan untuk keberangkatan yang Anda pilih."},{"id":"awal-2","title":"Berapa uang muka dan apakah pembayaran bisa dicicil?","text":"Sebutkan nama paket dan tanggal berangkat saat menghubungi cabang. Minta nominal uang muka, pilihan pembayaran, dan batas pelunasan secara tertulis."},{"id":"awal-3","title":"Bagaimana cara mengecek hotel dan jaraknya ke masjid?","text":"Lihat nama hotel pada fasilitas paket. Jika jaraknya belum tercantum, tanyakan perkiraan waktu jalan kaki dan ketersediaan shuttle untuk hotel tersebut."},{"id":"awal-4","title":"Dokumen apa yang perlu saya siapkan?","text":"Hubungi cabang dengan menyebutkan paket serta tanggal keberangkatan. Minta daftar dokumen dan tenggat penyerahan yang sesuai dengan perjalanan Anda."},{"id":"awal-5","title":"Kalau jadwal saya berubah, bagaimana?","text":"Sebelum membayar, minta ketentuan tertulis tentang pindah jadwal, pembatalan, dan pengembalian dana untuk paket pilihan Anda."},{"id":"awal-6","title":"Di mana saya bisa berkonsultasi langsung?","text":"Lihat pin kantor di halaman Tentang Kami. Untuk membuat janji, gunakan tombol Konsultasi via WhatsApp di bawah bagian ini."}]}};
+const DEFAULT_PHOTO="assets/kantor.webp";
+const UPLOAD_URL="https://amanah-galeri.sullstore-bro.workers.dev/";
+import {subscribeSettings} from "./firebase-init.js";
+function safePhoto(value) {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && u.hostname === "res.cloudinary.com" && !u.username && !u.password && !u.port ? u.href : "";
+  } catch { return ""; }
+}
+function readSection(root, key) {
+  const isCost = key === "biaya";
+  const rows = [...root.querySelectorAll(isCost ? ".af-tile" : ".af-list details")];
+  return {
+    title: root.querySelector("h2").textContent.trim(),
+    intro: root.querySelector(".af-intro")?.textContent.trim() || "",
+    rows: rows.map((row, index) => ({
+      id: "awal-" + index,
+      title: row.querySelector(isCost ? "h3" : "summary").textContent.trim(),
+      text: row.querySelector("p").textContent.trim()
+    }))
+  };
+}
+import {app, db} from "./firebase-init.js";
+import {doc, runTransaction} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {getAuth} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+const reference = doc(db, "settings", "config");
+const host = document.querySelector('[data-panel="Pengaturan"]');
+const node = (tag, text) => {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+function button(text, click) {
+  const b = node("button", text);
+  b.type = "button"; b.className = "secondary"; b.onclick = click; return b;
+}
+function field(parent, title, value, multi = false) {
+  const label = node("label", title);
+  const input = node(multi ? "textarea" : "input");
+  if (multi) input.rows = 3;
+  input.required = true; input.maxLength = multi ? 1600 : 180;
+  input.value = value; label.append(input); parent.append(label); return input;
+}
+const equal = (a, b) => {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  return Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Object.hasOwn(b,k) && equal(a[k],b[k]));
+};
+async function upload(file) {
+  if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 8*1024*1024 || !file.size)
+    throw Error("Pilih JPG, PNG, atau WebP berukuran maksimal 8 MB.");
+  const user = getAuth(app).currentUser;
+  if (!user) throw Error("Masuk kembali dengan akun admin untuk mengunggah foto.");
+  const res = await fetch(UPLOAD_URL, {method:"POST", headers:{Authorization:"Bearer " + await user.getIdToken()}, body:file,redirect:"error"});
+  const asset = await res.json().catch(() => ({}));
+  if (!res.ok || !safePhoto(asset.url)) throw Error(asset.error || "Upload gagal. Coba simpan ulang foto.");
+  return asset.url;
+}
+function editor(key, label) {
+  const panel = node("div"); panel.className = "panel ac-editor";
+  const heading = node("h2", label), form = node("form"), box = node("fieldset"), inputs = node("div");
+  const save = node("button","Simpan " + label.toLowerCase()); save.type="submit"; save.className="btn primary";
+  const reload = button("Muat versi terbaru", () => { draw(latest); message.textContent="Versi terbaru dimuat."; });
+  const message = node("p","Memuat pengaturan…"); message.setAttribute("role","status");
+  box.append(inputs,save,reload); form.append(box,message); panel.append(heading,form); host.append(panel);
+  let base, latest, dirty=false, saving=false, online=false, loaded=false, collect, previewURL, savedFile, savedURL;
+  function lock() { box.disabled = saving || !online; reload.hidden = !dirty; }
+  function changed() { dirty=true; lock(); }
+  form.addEventListener("input",changed);
+  function draw(raw) {
+    if(previewURL) URL.revokeObjectURL(previewURL);
+    base=raw; dirty=false; loaded=true; inputs.replaceChildren(); savedFile=null; savedURL="";
+    const current = raw || DEFAULTS[key];
+    if (key === "kantor") {
+      const img = node("img"); img.alt="Pratinjau foto kantor"; img.src=safePhoto(current.url) || DEFAULT_PHOTO;
+      const label = node("label","Pilih foto kantor (JPG, PNG, WebP · maks. 8 MB)");
+      const file=node("input"); file.type="file"; file.accept="image/jpeg,image/png,image/webp"; label.append(file);
+      inputs.append(img,label);
+      file.onchange = () => {
+        if(previewURL) URL.revokeObjectURL(previewURL);
+        previewURL=file.files[0] ? URL.createObjectURL(file.files[0]) : "";
+        img.src=previewURL || safePhoto(current.url) || DEFAULT_PHOTO; changed();
+      };
+      collect=async()=>{
+        const choice=file.files[0];
+        if(!choice) throw Error("Pilih foto kantor terlebih dahulu.");
+        if(choice!==savedFile){savedURL=await upload(choice);savedFile=choice;}
+        return {url:savedURL};
+      };
+    } else {
+      const title=field(inputs,"Judul bagian",current.title);
+      const intro=key==="biaya"?field(inputs,"Pengantar",current.intro,true):null;
+      const list=node("div"); inputs.append(list);
+      function append(item) {
+        const row=node("div"); row.className="ac-row"; row.dataset.id=item.id;
+        field(row,key==="faq"?"Pertanyaan":"Nama biaya",item.title);
+        field(row,key==="faq"?"Jawaban":"Keterangan",item.text,true);
+        row.append(button("Hapus baris",()=>{row.remove();changed();})); list.append(row); return row;
+      }
+      current.rows.forEach(append);
+      inputs.append(button(key==="faq"?"+ Tambah pertanyaan":"+ Tambah biaya",()=>{
+        if(list.children.length>=30){message.textContent="Maksimal 30 baris per bagian.";return;}
+        const id=Array.from(crypto.getRandomValues(new Uint32Array(3))).join("-");
+        append({id,title:"",text:""}).querySelector("input").focus();changed();
+      }));
+      collect=async()=>{
+        const rows=[...list.children].map(row=>({id:row.dataset.id,title:row.querySelector("input").value.trim(),text:row.querySelector("textarea").value.trim()}));
+        if(!rows.length || rows.some(r=>!r.title||!r.text)|| !title.value.trim() || (intro&&!intro.value.trim()))
+          throw Error("Lengkapi judul dan isi. Sisakan minimal satu baris.");
+        return {title:title.value.trim(),intro:intro?.value.trim()||"",rows};
+      };
+    }
+    lock();
+  }
+  form.onsubmit=async event=>{
+    event.preventDefault(); if(saving||!online)return;
+    saving=true;lock();
+    try{
+      if(!getAuth(app).currentUser)throw Error("Masuk kembali dengan akun admin.");
+      message.textContent=key==="kantor"?"Mengunggah foto kantor…":"Menyimpan…";
+      const next=await collect(), expected=base;
+      await runTransaction(db,async tx=>{
+        const snap=await tx.get(reference);
+        const server=snap.data()?.kontenAmanah?.[key] || null;
+        if(!equal(server,expected))throw Error("Bagian ini baru diubah admin lain. Klik Muat versi terbaru sebelum mengedit lagi.");
+        tx.set(reference,{kontenAmanah:{[key]:next}},{mergeFields:["kontenAmanah."+key]});
+      });
+      latest=next;draw(next);message.textContent=label+" berhasil disimpan.";
+    }catch(e){message.textContent=e.code==="permission-denied"?"Akun ini belum mendapat izin menulis pengaturan cabang.":e.message;}
+    finally{saving=false;lock();}
+  };
+  lock();
+  return (settings,meta,error)=>{
+    online=!error && !meta.fromCache && !meta.hasPendingWrites;
+    if(error){message.textContent="Pengaturan gagal dimuat. Periksa koneksi dan akses admin.";lock();return;}
+    latest=settings.kontenAmanah?.[key] || null;
+    if(!loaded || (!dirty && !saving && !equal(base,latest)))draw(latest);
+    if(!online)message.textContent="Menunggu koneksi ke Firestore…";
+    else if(!dirty && /Memuat|Menunggu/.test(message.textContent))message.textContent="";
+    else if(dirty && !saving && !equal(base,latest))message.textContent="Ada pembaruan dari admin lain. Muat versi terbaru untuk melihatnya.";
+    lock();
+  };
+}
+const editors=[editor("biaya","Biaya paket"),editor("faq","FAQ"),editor("kantor","Foto kantor")];
+subscribeSettings((s,m)=>editors.forEach(update=>update(s,m)),e=>editors.forEach(update=>update({}, {},e)));
+
+</script>
+</body>
+</html>
